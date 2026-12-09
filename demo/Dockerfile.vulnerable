@@ -1,0 +1,7 @@
+# DEMO ONLY: an old, unmaintained base image full of known vulnerabilities.
+# The pipeline should STOP at the vulnerability scan and never sign/push this.
+FROM python:3.6-slim-buster
+WORKDIR /app
+RUN echo "vulnerable demo" > index.html
+EXPOSE 8080
+CMD ["python", "-m", "http.server", "8080"]

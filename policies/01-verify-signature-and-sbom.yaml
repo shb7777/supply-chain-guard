@@ -1,0 +1,44 @@
+# Gatekeeper rule #1 and #2:
+#   - the image MUST be signed by OUR pipeline (keyless, GitHub OIDC identity)
+#   - the image MUST carry a signed SBOM attestation
+# Requires Kyverno 1.13+ (rule-level failureAction).
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-signature-and-sbom
+  annotations:
+    policies.kyverno.io/title: Verify image signature and SBOM
+    policies.kyverno.io/category: Software Supply Chain Security
+spec:
+  background: false
+  webhookTimeoutSeconds: 30
+  rules:
+    - name: signed-by-our-pipeline
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [demo]
+      verifyImages:
+        - imageReferences:
+            - "ghcr.io/shb7777/supply-chain-guard*"
+          failureAction: Enforce
+          mutateDigest: true     # replace the tag with the verified digest
+          verifyDigest: true
+          required: true
+          attestors:
+            - entries:
+                - keyless:
+                    subject: "https://github.com/shb7777/supply-chain-guard/.github/workflows/secure-build.yml@refs/heads/main"
+                    issuer: "https://token.actions.githubusercontent.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev
+          attestations:
+            - type: https://spdx.dev/Document
+              attestors:
+                - entries:
+                    - keyless:
+                        subject: "https://github.com/shb7777/supply-chain-guard/.github/workflows/secure-build.yml@refs/heads/main"
+                        issuer: "https://token.actions.githubusercontent.com"
+                        rekor:
+                          url: https://rekor.sigstore.dev

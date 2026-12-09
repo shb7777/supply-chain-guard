@@ -1,0 +1,28 @@
+# Gatekeeper rule #3: images may come ONLY from our trusted registry path.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict image registries
+    policies.kyverno.io/category: Software Supply Chain Security
+spec:
+  background: true
+  rules:
+    - name: only-trusted-registry
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [demo]
+      validate:
+        failureAction: Enforce
+        message: "BLOCKED: images are allowed only from ghcr.io/shb7777/supply-chain-guard"
+        pattern:
+          spec:
+            =(ephemeralContainers):
+              - image: "ghcr.io/shb7777/supply-chain-guard*"
+            =(initContainers):
+              - image: "ghcr.io/shb7777/supply-chain-guard*"
+            containers:
+              - image: "ghcr.io/shb7777/supply-chain-guard*"
